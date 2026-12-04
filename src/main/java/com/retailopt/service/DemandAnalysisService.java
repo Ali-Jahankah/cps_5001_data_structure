@@ -76,12 +76,25 @@ public class DemandAnalysisService {
         LocalDate recentStart = asOf.minusDays(windowDays - 1L);
         LocalDate previousStart = recentStart.minusDays(windowDays);
         LocalDate previousEnd = recentStart.minusDays(1);
-        Map<String, Integer> recent = totalsByProduct(recentStart, asOf);
-        Map<String, Integer> previous = totalsByProduct(previousStart, previousEnd);
+        Map<String, Integer> recent = new HashMap<>();
+        Map<String, Integer> previous = new HashMap<>();
+        Map<String, Set<LocalDate>> recentDays = new HashMap<>();
+        Map<String, Set<LocalDate>> previousDays = new HashMap<>();
+        for (SaleRecord record : sales) {
+            if (!record.date().isBefore(recentStart) && !record.date().isAfter(asOf)) {
+                recent.merge(record.productCode(), record.quantity(), Math::addExact);
+                recentDays.computeIfAbsent(record.productCode(), ignored -> new TreeSet<>()).add(record.date());
+            } else if (!record.date().isBefore(previousStart) && !record.date().isAfter(previousEnd)) {
+                previous.merge(record.productCode(), record.quantity(), Math::addExact);
+                previousDays.computeIfAbsent(record.productCode(), ignored -> new TreeSet<>()).add(record.date());
+            }
+        }
         Set<String> products = new TreeSet<>();
         for (Map.Entry<String, Integer> entry : recent.entrySet()) {
-            double recentDaily = entry.getValue() / (double) windowDays;
-            double previousDaily = previous.getOrDefault(entry.getKey(), 0) / (double) windowDays;
+            double recentDaily = entry.getValue() / (double) recentDays.get(entry.getKey()).size();
+            int previousObservedDays = previousDays.getOrDefault(entry.getKey(), Set.of()).size();
+            double previousDaily = previousObservedDays == 0 ? 0
+                    : previous.get(entry.getKey()) / (double) previousObservedDays;
             if (recentDaily > 0 && recentDaily > previousDaily * increaseRatio) {
                 products.add(entry.getKey());
             }
@@ -131,16 +144,6 @@ public class DemandAnalysisService {
         dayCounts.forEach((weekday, count) ->
                 averages.put(weekday, totals.getOrDefault(weekday, 0) / (double) count));
         return Collections.unmodifiableMap(averages);
-    }
-
-    private Map<String, Integer> totalsByProduct(LocalDate start, LocalDate end) {
-        Map<String, Integer> totals = new HashMap<>();
-        for (SaleRecord record : sales) {
-            if (!record.date().isBefore(start) && !record.date().isAfter(end)) {
-                totals.merge(record.productCode(), record.quantity(), Math::addExact);
-            }
-        }
-        return totals;
     }
 
     private static List<Map.Entry<String, Integer>> rank(
