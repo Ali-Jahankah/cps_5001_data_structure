@@ -1,7 +1,17 @@
 package com.retailopt.service;
 
-import com.retailopt.model.*;
-import java.util.*;
+import com.retailopt.model.DistributionCentre;
+import com.retailopt.model.Product;
+import com.retailopt.model.Store;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /** Hash maps give average O(1) lookups for the operations performed most often. */
 public class InventoryService {
@@ -59,7 +69,9 @@ public class InventoryService {
         } else if (previous > 0 && updated == 0) {
             Set<String> holders = centresByProduct.get(product);
             holders.remove(centre);
-            if (holders.isEmpty()) centresByProduct.remove(product);
+            if (holders.isEmpty()) {
+                centresByProduct.remove(product);
+            }
         }
     }
 
@@ -90,7 +102,9 @@ public class InventoryService {
         if (updatedCentreQuantity == 0) {
             Set<String> holders = centresByProduct.get(product);
             holders.remove(centre);
-            if (holders.isEmpty()) centresByProduct.remove(product);
+            if (holders.isEmpty()) {
+                centresByProduct.remove(product);
+            }
         }
     }
 
@@ -105,8 +119,11 @@ public class InventoryService {
         if (updated < 0) {
             throw new IllegalArgumentException("Stock cannot be negative");
         }
-        if (updated == 0) stock.remove(product);
-        else stock.put(product, updated);
+        if (updated == 0) {
+            stock.remove(product);
+        } else {
+            stock.put(product, updated);
+        }
     }
 
     public int centreQuantity(String centre, String product) {

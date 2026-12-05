@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public class DemandAnalysisService {
+
     private final List<SaleRecord> sales = new ArrayList<>();
 
     public void add(SaleRecord record) {

@@ -18,14 +18,18 @@ public class OperationsService {
     }
 
     public void receiveDelivery(String centre, String product, int quantity) {
-        if (quantity <= 0) throw new IllegalArgumentException("Delivery quantity must be positive");
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Delivery quantity must be positive");
+        }
         inventory.updateCentreStock(centre, product, quantity);
     }
 
     public void markUnavailable(String centre, String product) {
         inventory.updateCentreStock(centre, product, 0);
         int quantity = inventory.centreQuantity(centre, product);
-        if (quantity > 0) inventory.updateCentreStock(centre, product, -quantity);
+        if (quantity > 0) {
+            inventory.updateCentreStock(centre, product, -quantity);
+        }
     }
 
     public void submitUrgent(ReplenishmentRequest request) {
