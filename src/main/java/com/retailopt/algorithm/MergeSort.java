@@ -1,4 +1,39 @@
 package com.retailopt.algorithm;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 /** Stable O(n log n) merge sort used to make ranking algorithm explicit. */
-public final class MergeSort { private MergeSort(){} public static <T> List<T> sort(List<T> input,Comparator<T> c){if(input.size()<2)return new ArrayList<>(input);int m=input.size()/2;var a=sort(input.subList(0,m),c);var b=sort(input.subList(m,input.size()),c);var out=new ArrayList<T>();int i=0,j=0;while(i<a.size()&&j<b.size())out.add(c.compare(a.get(i),b.get(j))<=0?a.get(i++):b.get(j++));while(i<a.size())out.add(a.get(i++));while(j<b.size())out.add(b.get(j++));return out;} }
+public final class MergeSort {
+    private MergeSort() {
+    }
+
+    public static <T> List<T> sort(List<T> input, Comparator<T> comparator) {
+        if (input.size() < 2) {
+            return new ArrayList<>(input);
+        }
+
+        int middle = input.size() / 2;
+        var left = sort(input.subList(0, middle), comparator);
+        var right = sort(input.subList(middle, input.size()), comparator);
+        var output = new ArrayList<T>();
+        int leftIndex = 0;
+        int rightIndex = 0;
+
+        while (leftIndex < left.size() && rightIndex < right.size()) {
+            if (comparator.compare(left.get(leftIndex), right.get(rightIndex)) <= 0) {
+                output.add(left.get(leftIndex++));
+            } else {
+                output.add(right.get(rightIndex++));
+            }
+        }
+        while (leftIndex < left.size()) {
+            output.add(left.get(leftIndex++));
+        }
+        while (rightIndex < right.size()) {
+            output.add(right.get(rightIndex++));
+        }
+        return output;
+    }
+}
