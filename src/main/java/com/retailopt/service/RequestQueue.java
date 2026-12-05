@@ -6,6 +6,7 @@ import com.retailopt.model.ReplenishmentRequest;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -13,9 +14,15 @@ import java.util.PriorityQueue;
 
 /** Heap order combines declared priority, deadline, stock cover, demand and arrival. */
 public class RequestQueue {
-    private final PriorityQueue<ReplenishmentRequest> queue = new PriorityQueue<>(this::compare);
+    private final PriorityQueue<ReplenishmentRequest> queue =
+            new PriorityQueue<>(priorityComparator());
 
-    private int compare(ReplenishmentRequest first, ReplenishmentRequest second) {
+    public static Comparator<ReplenishmentRequest> priorityComparator() {
+        return RequestQueue::comparePriority;
+    }
+
+    private static int comparePriority(
+            ReplenishmentRequest first, ReplenishmentRequest second) {
         int result = Integer.compare(second.priority().weight(), first.priority().weight());
         if (result != 0) {
             return result;
@@ -88,6 +95,6 @@ public class RequestQueue {
     }
 
     public List<ReplenishmentRequest> snapshot() {
-        return queue.stream().sorted(this::compare).toList();
+        return queue.stream().sorted(priorityComparator()).toList();
     }
 }
