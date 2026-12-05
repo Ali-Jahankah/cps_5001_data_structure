@@ -1,5 +1,6 @@
 package com.retailopt.service;
 
+import com.retailopt.algorithm.BinaryMaxHeap;
 import com.retailopt.algorithm.MergeSort;
 import com.retailopt.model.SaleRecord;
 
@@ -18,7 +19,6 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public class DemandAnalysisService {
-
     private final List<SaleRecord> sales = new ArrayList<>();
 
     public void add(SaleRecord record) {
@@ -43,6 +43,22 @@ public class DemandAnalysisService {
         return rank(productDemand(), Comparator
                 .<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue).reversed()
                 .thenComparing(Map.Entry::getKey));
+    }
+
+    public List<Map.Entry<String, Integer>> topProducts(int count) {
+        if (count < 0) {
+            throw new IllegalArgumentException("Result count cannot be negative");
+        }
+        Comparator<Map.Entry<String, Integer>> order = Comparator
+                .<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue)
+                .thenComparing(Map.Entry::getKey, Comparator.reverseOrder());
+        BinaryMaxHeap<Map.Entry<String, Integer>> heap = new BinaryMaxHeap<>(order);
+        productDemand().forEach((code, total) -> heap.add(Map.entry(code, total)));
+        List<Map.Entry<String, Integer>> result = new ArrayList<>();
+        while (result.size() < count && !heap.isEmpty()) {
+            result.add(heap.removeMax());
+        }
+        return List.copyOf(result);
     }
 
     public List<Map.Entry<String, Integer>> lowDemandProducts() {
@@ -105,7 +121,9 @@ public class DemandAnalysisService {
 
     public Map<String, Map<String, Double>> averageDailyDemandByStoreProduct(int days, LocalDate asOf) {
         Objects.requireNonNull(asOf, "Analysis date is required");
-        if (days <= 0) throw new IllegalArgumentException("Analysis period must be positive");
+        if (days <= 0) {
+            throw new IllegalArgumentException("Analysis period must be positive");
+        }
         LocalDate start = asOf.minusDays(days - 1L);
         Map<String, Map<String, Integer>> totals = new HashMap<>();
         for (SaleRecord record : sales) {
@@ -127,7 +145,9 @@ public class DemandAnalysisService {
     public Map<DayOfWeek, Double> averageDemandByWeekday(String productCode, int weeks, LocalDate asOf) {
         Objects.requireNonNull(productCode, "Product code is required");
         Objects.requireNonNull(asOf, "Analysis date is required");
-        if (weeks <= 0) throw new IllegalArgumentException("Analysis period must be positive");
+        if (weeks <= 0) {
+            throw new IllegalArgumentException("Analysis period must be positive");
+        }
         LocalDate start = asOf.minusDays(weeks * 7L - 1);
         Map<DayOfWeek, Integer> totals = new EnumMap<>(DayOfWeek.class);
         Map<DayOfWeek, Integer> dayCounts = new EnumMap<>(DayOfWeek.class);

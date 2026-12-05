@@ -12,7 +12,13 @@ import java.util.Objects;
 
 /** Flags store/product pairs whose stock covers fewer than configured days of demand. */
 public class ShortageMonitor {
-    public record Risk(String storeId, String productCode, int stock, double dailyDemand, double daysCover) { }
+    public record Risk(
+            String storeId,
+            String productCode,
+            int stock,
+            double dailyDemand,
+            double daysCover) {
+    }
 
     public List<Risk> findRisks(
             InventoryService inventory, Map<String, Map<String, Double>> storeProductDailyDemand,
