@@ -16,8 +16,8 @@ public class ShortageMonitor {
             String storeId,
             String productCode,
             int stock,
-            double dailyDemand,
-            double daysCover) {
+            int dailyDemand,
+            int daysCover) {
     }
 
     public List<Risk> findRisks(
@@ -42,12 +42,15 @@ public class ShortageMonitor {
                 if (dailyDemand > 0) {
                     double daysCover = stock / dailyDemand;
                     if (daysCover < warningDays) {
-                        risks.add(new Risk(store.id(), product.code(), stock, dailyDemand, daysCover));
+                        int wholeUnitsPerDay = (int) Math.ceil(dailyDemand);
+                        int wholeDaysCover = (int) Math.min(Integer.MAX_VALUE, Math.floor(daysCover));
+                        risks.add(new Risk(
+                                store.id(), product.code(), stock, wholeUnitsPerDay, wholeDaysCover));
                     }
                 }
             }
         }
-        risks.sort(Comparator.comparingDouble(Risk::daysCover)
+        risks.sort(Comparator.comparingInt(Risk::daysCover)
                 .thenComparing(Risk::storeId)
                 .thenComparing(Risk::productCode));
         return List.copyOf(risks);

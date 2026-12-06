@@ -13,10 +13,18 @@ import java.util.Objects;
 
 /** Applies operational events to the affected inventory and request records. */
 public class OperationsService {
+    public record InventoryEvent(
+            LocalDateTime time,
+            String operation,
+            String centreId,
+            String productCode,
+            int quantityChange) {
+    }
+
     private final InventoryService inventory;
     private final RequestQueue requests;
     private final Deque<StockChange> undoStack = new ArrayDeque<>();
-    private final LinkedList<String> eventHistory = new LinkedList<>();
+    private final LinkedList<InventoryEvent> eventHistory = new LinkedList<>();
 
     public OperationsService(InventoryService inventory, RequestQueue requests) {
         this.inventory = Objects.requireNonNull(inventory, "Inventory is required");
@@ -29,7 +37,7 @@ public class OperationsService {
         }
         inventory.updateCentreStock(centre, product, quantity);
         undoStack.push(new StockChange(centre, product, quantity));
-        eventHistory.addLast("Delivery +" + quantity + " " + product + " at " + centre);
+        eventHistory.addLast(new InventoryEvent(LocalDateTime.now(), "Delivery", centre, product, quantity));
     }
 
     public void markUnavailable(String centre, String product) {
@@ -38,7 +46,8 @@ public class OperationsService {
         if (quantity > 0) {
             inventory.updateCentreStock(centre, product, -quantity);
             undoStack.push(new StockChange(centre, product, -quantity));
-            eventHistory.addLast("Unavailable " + product + " at " + centre);
+            eventHistory.addLast(new InventoryEvent(LocalDateTime.now(), "Marked unavailable",
+                    centre, product, -quantity));
         }
     }
 
@@ -62,11 +71,24 @@ public class OperationsService {
         StockChange change = undoStack.peek();
         inventory.updateCentreStock(change.centre(), change.product(), Math.negateExact(change.quantityChange()));
         undoStack.pop();
-        eventHistory.addLast("Undo " + change.product() + " at " + change.centre());
+        eventHistory.addLast(new InventoryEvent(LocalDateTime.now(), "Undo", change.centre(),
+                change.product(), Math.negateExact(change.quantityChange())));
         return true;
     }
 
     public List<String> eventHistory() {
+        return eventHistory.stream()
+                .map(event -> switch (event.operation()) {
+                    case "Delivery" -> "Delivery +" + event.quantityChange() + " "
+                            + event.productCode() + " at " + event.centreId();
+                    case "Marked unavailable" -> "Unavailable " + event.productCode()
+                            + " at " + event.centreId();
+                    default -> "Undo " + event.productCode() + " at " + event.centreId();
+                })
+                .toList();
+    }
+
+    public List<InventoryEvent> inventoryEvents() {
         return List.copyOf(eventHistory);
     }
 
