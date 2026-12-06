@@ -37,6 +37,7 @@ public final class Main {
                 System.err.println("The graphical application requires a desktop display.");
                 return;
             }
+            SampleData.seedReplenishmentRequests(requests, inventory, demand);
             SwingUtilities.invokeLater(() ->
                     new RetailStockFrame(inventory, demand, requests, network).setVisible(true));
         } else if (Arrays.asList(args).contains("--interactive")) {
