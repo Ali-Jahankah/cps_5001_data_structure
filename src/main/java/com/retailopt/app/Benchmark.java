@@ -22,9 +22,8 @@ public final class Benchmark {
     }
 
     public static void main(String[] args) {
-        System.out.println(
-                "Requests | Heap median ms | Sort-batch median ms | FIFO median ms | "
-                        + "Heap urgent share (top 10%) | FIFO urgent share (top 10%)");
+        System.out.println("Requests | Heap median ms | Sort-batch median ms | FIFO median ms | "
+                + "Heap urgent share (top 10%) | FIFO urgent share (top 10%)");
         for (int size : SIZES) {
             List<ReplenishmentRequest> requests = workload(size);
             for (int i = 0; i < WARMUP_RUNS; i++) {
@@ -32,18 +31,12 @@ public final class Benchmark {
                 processSortedBatch(requests);
                 processFifo(requests);
             }
-
             long heapMedian = medianTime(requests, Benchmark::processHeap);
             long sortMedian = medianTime(requests, Benchmark::processSortedBatch);
             long fifoMedian = medianTime(requests, Benchmark::processFifo);
-            System.out.printf(
-                    "%d | %.3f | %.3f | %.3f | %.1f%% | %.1f%%%n",
-                    size,
-                    toMillis(heapMedian),
-                    toMillis(sortMedian),
-                    toMillis(fifoMedian),
-                    urgentShare(requests, true),
-                    urgentShare(requests, false));
+            System.out.printf("%d | %.3f | %.3f | %.3f | %.1f%% | %.1f%%%n",
+                    size, toMillis(heapMedian), toMillis(sortMedian), toMillis(fifoMedian),
+                    urgentShare(requests, true), urgentShare(requests, false));
         }
     }
 
@@ -53,19 +46,14 @@ public final class Benchmark {
         Priority[] priorities = Priority.values();
         for (int i = 0; i < size; i++) {
             requests.add(new ReplenishmentRequest(
-                    "S" + (i % 500),
-                    "P" + (i % 100),
-                    1 + i % 80,
-                    i % 60,
-                    priorities[(i * 37) % priorities.length],
-                    1 + (i * 13) % 70,
+                    "S" + (i % 500), "P" + (i % 100), 1 + i % 80, i % 60,
+                    priorities[(i * 37) % priorities.length], 1 + (i * 13) % 70,
                     base.plusHours((i * 19L) % 96 - 12)));
         }
         return requests;
     }
 
-    private static long medianTime(
-            List<ReplenishmentRequest> requests, Processor processor) {
+    private static long medianTime(List<ReplenishmentRequest> requests, Processor processor) {
         long[] elapsed = new long[MEASURED_RUNS];
         for (int run = 0; run < MEASURED_RUNS; run++) {
             long start = System.nanoTime();
@@ -94,14 +82,12 @@ public final class Benchmark {
         }
     }
 
-    private static double urgentShare(
-            List<ReplenishmentRequest> requests, boolean prioritised) {
+    private static double urgentShare(List<ReplenishmentRequest> requests, boolean prioritised) {
         List<ReplenishmentRequest> ordered = new ArrayList<>(requests);
         Comparator<ReplenishmentRequest> order = RequestQueue.priorityComparator();
         if (prioritised) {
             ordered.sort(order);
         }
-
         int sampleSize = Math.max(1, requests.size() / 10);
         long urgentCount = ordered.subList(0, sampleSize).stream()
                 .filter(request -> request.priority() == Priority.URGENT)

@@ -1,5 +1,6 @@
 package com.retailopt.service;
 
+import com.retailopt.algorithm.ProductBinarySearchTree;
 import com.retailopt.model.DistributionCentre;
 import com.retailopt.model.Product;
 import com.retailopt.model.Store;
@@ -21,13 +22,16 @@ public class InventoryService {
     private final Map<String, Map<String, Integer>> centreStock = new HashMap<>();
     private final Map<String, Map<String, Integer>> storeStock = new HashMap<>();
     private final Map<String, Set<String>> centresByProduct = new HashMap<>();
+    private final ProductBinarySearchTree productsByCode = new ProductBinarySearchTree();
 
     public void addProduct(Product product) {
         products.put(product.code(), product);
+        productsByCode.put(product);
     }
 
     public void removeProduct(String code) {
         products.remove(code);
+        productsByCode.remove(code);
         centreStock.values().forEach(stock -> stock.remove(code));
         storeStock.values().forEach(stock -> stock.remove(code));
         centresByProduct.remove(code);
@@ -38,9 +42,13 @@ public class InventoryService {
     }
 
     public List<Product> productsInCategory(String category) {
-        return products.values().stream()
+        return productsByCode.inOrder().stream()
                 .filter(product -> product.category().equalsIgnoreCase(category))
                 .toList();
+    }
+
+    public List<Product> productsByCodeRange(String firstCode, String lastCode) {
+        return productsByCode.codeRange(firstCode, lastCode);
     }
 
     public void addStore(Store store) {
@@ -88,16 +96,19 @@ public class InventoryService {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Transfer quantity must be positive");
         }
-        int centreQuantity = centreQuantity(centre, product);
-        if (centreQuantity < quantity) {
+        int available = centreQuantity(centre, product);
+        if (available < quantity) {
             throw new IllegalArgumentException("Insufficient distribution centre stock");
         }
         int updatedStoreQuantity = Math.addExact(storeQuantity(store, product), quantity);
         Map<String, Integer> sourceStock = centreStock.get(centre);
         Map<String, Integer> destinationStock = storeStock.get(store);
-        int updatedCentreQuantity = centreQuantity - quantity;
-        if (updatedCentreQuantity == 0) sourceStock.remove(product);
-        else sourceStock.put(product, updatedCentreQuantity);
+        int updatedCentreQuantity = available - quantity;
+        if (updatedCentreQuantity == 0) {
+            sourceStock.remove(product);
+        } else {
+            sourceStock.put(product, updatedCentreQuantity);
+        }
         destinationStock.put(product, updatedStoreQuantity);
         if (updatedCentreQuantity == 0) {
             Set<String> holders = centresByProduct.get(product);
@@ -145,7 +156,7 @@ public class InventoryService {
     }
 
     public Collection<Product> allProducts() {
-        return List.copyOf(products.values());
+        return productsByCode.inOrder();
     }
 
     public Collection<DistributionCentre> allCentres() {
@@ -154,6 +165,10 @@ public class InventoryService {
 
     public Map<String, Integer> centreInventory(String centre) {
         return Collections.unmodifiableMap(centreStock.getOrDefault(centre, Map.of()));
+    }
+
+    public Map<String, Integer> storeInventory(String store) {
+        return Collections.unmodifiableMap(storeStock.getOrDefault(store, Map.of()));
     }
 
     public Collection<Store> allStores() {

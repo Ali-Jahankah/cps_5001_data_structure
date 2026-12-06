@@ -50,8 +50,10 @@ public class RequestQueue {
         if (firstDemand == 0 || secondDemand == 0) {
             return firstDemand == secondDemand ? 0 : (firstDemand == 0 ? 1 : -1);
         }
-        long firstCover = (long) first.currentStock() * secondDemand;
-        long secondCover = (long) second.currentStock() * firstDemand;
+        long firstStock = (long) first.currentStock() + first.requested() - first.remaining();
+        long secondStock = (long) second.currentStock() + second.requested() - second.remaining();
+        long firstCover = firstStock * secondDemand;
+        long secondCover = secondStock * firstDemand;
         return Long.compare(firstCover, secondCover);
     }
 
